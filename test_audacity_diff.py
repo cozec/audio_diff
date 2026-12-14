@@ -21,15 +21,32 @@ RESULT = {
 
 
 class FakePipe:
-    """Records commands and answers GetInfo with ``TRACKS``."""
+    """Fake Audacity: answers GetInfo and keeps labels sorted by start.
+
+    A new label goes before existing labels with the same start, like the
+    real thing, which is what made counting label indices wrong.
+    """
 
     def __init__(self):
         self.commands = []
+        self.labels = []  # [start, end, text]
+        self.selection = (0.0, 0.0)
 
     def send(self, command):
         self.commands.append(command)
-        if command.startswith('GetInfo'):
+        if command.startswith('GetInfo: Type=Tracks'):
             return json.dumps(TRACKS) + '\nBatchCommand finished: OK'
+        if command.startswith('GetInfo: Type=Labels'):
+            return json.dumps([[3, self.labels]]) + '\nBatchCommand finished: OK'
+        if command.startswith('Select: Start') and 'Track=' not in command:
+            start, end = command.split()[1:3]
+            self.selection = (float(start[6:]), float(end[4:]))
+        if command == 'AddLabel:':
+            pos = sum(1 for lab in self.labels if lab[0] < self.selection[0])
+            self.labels.insert(pos, [*self.selection, ''])
+        if command.startswith('SetLabel'):
+            n = int(command.split()[1][6:])
+            self.labels[n][2] = command.split('Text=')[1].strip('"')
         return 'BatchCommand finished: OK'
 
 
@@ -72,6 +89,8 @@ def test_run_exports_diffs_and_writes_labels():
     assert 'Track=2 ' in [c for c in cmds if c.startswith('Select')][1]
     assert seen['window'] == 12.0
     assert cmds.count('AddLabel:') == len(labels) == 4
+    # every label ended up with its own text on its own span
+    assert sorted(map(tuple, pipe.labels)) == sorted(labels)
     assert cmds.index('NewLabelTrack:') > cmds.index(exports[1])
 
 

@@ -74,9 +74,7 @@ class AudacityPipe:
 
 def list_tracks(pipe):
     """Return the project's tracks as a list of dicts (index = position)."""
-    reply = pipe.send('GetInfo: Type=Tracks Format=JSON')
-    start, end = reply.index('['), reply.rindex(']') + 1
-    tracks = json.loads(reply[start:end])
+    tracks = _parse_json_reply(pipe.send('GetInfo: Type=Tracks Format=JSON'))
     for i, track in enumerate(tracks):
         track['index'] = i
     return tracks
@@ -135,13 +133,33 @@ def build_labels(result):
     return sorted(labels)
 
 
+def _parse_json_reply(reply):
+    """Extract the JSON document from a ``GetInfo`` reply."""
+    return json.loads(reply[reply.index('['):reply.rindex(']') + 1])
+
+
+def _blank_label_index(pipe):
+    """Return the index of the new label: the blank one in the last label track.
+
+    Audacity keeps labels sorted by start time, so the index of a freshly
+    added label depends on the labels around it and cannot be counted.
+    Earlier label tracks are skipped (but counted in the index).
+    """
+    tracks = _parse_json_reply(pipe.send('GetInfo: Type=Labels Format=JSON'))
+    before = sum(len(labels) for _, labels in tracks[:-1])
+    for i, (_, _, text) in enumerate(tracks[-1][1]):
+        if text == '':
+            return before + i
+    raise AudacityError('Could not find the label that was just added.')
+
+
 def write_labels(pipe, labels):
     """Create a label track and add every label to it."""
     pipe.send('NewLabelTrack:')
-    for i, (start, end, text) in enumerate(labels):
+    for start, end, text in labels:
         pipe.send(f'Select: Start={start:.3f} End={end:.3f} Mode=Set')
         pipe.send('AddLabel:')
-        pipe.send(f'SetLabel: Label={i} Text="{text}"')
+        pipe.send(f'SetLabel: Label={_blank_label_index(pipe)} Text="{text}"')
 
 
 def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio):
