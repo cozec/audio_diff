@@ -78,6 +78,15 @@ def test_build_labels():
     assert len(with_same) == 3 and with_same == sorted(with_same)
 
 
+def test_build_labels_hides_short_spans():
+    short = dict(RESULT, unique_1=[(40, 42)], unique_2=[(40, 44.9)])
+    groups = build_labels(short)
+    assert groups['REMOVED from track 1'] == []
+    assert groups['ADDED in track 2'] == []
+    shown = build_labels(short, min_span_s=0)
+    assert len(shown['REMOVED from track 1']) == 1
+
+
 def test_run_exports_diffs_and_writes_labels():
     pipe = FakePipe()
     seen = {}

@@ -112,7 +112,7 @@ def export_track(pipe, track, path):
     pipe.send(f'Export2: Filename="{path}" NumChannels=1')
 
 
-def build_labels(result, show_same=False):
+def build_labels(result, show_same=False, min_span_s=5.0):
     """Turn a ``diff_long_audio`` result into label groups, one per file.
 
     Each edit is a span on the timeline of the file it belongs to, so it sits
@@ -121,13 +121,17 @@ def build_labels(result, show_same=False):
     Args:
         result: Output of ``diff_long_audio``.
         show_same: Also label the stretches common to both files.
+        min_span_s: Hide removed/added spans shorter than this; they are
+            mostly boundary slack, not edits.
 
     Returns:
         Dict mapping a label-track name to a sorted list of
         ``(start, end, text)``.
     """
-    removed = [(a, b, f'REMOVED {b - a:.1f}s') for a, b in result['unique_1']]
-    added = [(a, b, f'ADDED {b - a:.1f}s') for a, b in result['unique_2']]
+    removed = [(a, b, f'REMOVED {b - a:.1f}s') for a, b in result['unique_1']
+               if b - a >= min_span_s]
+    added = [(a, b, f'ADDED {b - a:.1f}s') for a, b in result['unique_2']
+             if b - a >= min_span_s]
     if show_same:
         removed += [(s.t1_start, s.t1_end, f'same (offset {s.offset:+.1f}s)')
                     for s in result['common']]
@@ -170,7 +174,7 @@ def write_labels(pipe, groups):
 
 
 def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio,
-        show_same=False):
+        show_same=False, min_span_s=5.0):
     """Export two tracks, diff them and write labels back into Audacity.
 
     Args:
@@ -180,6 +184,7 @@ def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio,
         window_s: LCS refinement half-window in seconds.
         diff_fn: Diff function; replaced in tests.
         show_same: Also label common stretches.
+        min_span_s: Hide removed/added spans shorter than this.
 
     Returns:
         The label groups that were written.
@@ -190,7 +195,7 @@ def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio,
         export_track(pipe, t1, p1)
         export_track(pipe, t2, p2)
         result = diff_fn(p1, p2, refine_window_s=window_s)
-    groups = build_labels(result, show_same)
+    groups = build_labels(result, show_same, min_span_s)
     write_labels(pipe, groups)
     return groups
 
@@ -204,9 +209,12 @@ def main():
                         help='LCS refinement half-window in seconds')
     parser.add_argument('--show-same', action='store_true',
                         help='also label stretches common to both tracks')
+    parser.add_argument('--min-span', type=float, default=5.0,
+                        help='hide removed/added spans shorter than this (s)')
     args = parser.parse_args()
     groups = run(AudacityPipe.connect(), args.track1, args.track2,
-                 args.window, show_same=args.show_same)
+                 args.window, show_same=args.show_same,
+                 min_span_s=args.min_span)
     for name, labels in groups.items():
         print(name)
         for start, end, text in labels:
