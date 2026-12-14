@@ -106,11 +106,19 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
   - Red: Modified
   - Gray: Connections
 
+![Waveform connections](plots/demo_replacement.png)
+
+*Waveform connections (word-replacement demo).*
+
 ### 2. Distance Matrix
 **Purpose:** Display similarity patterns
 - Frame-level distances
 - Alignment path
 - Modification regions
+
+![Distance matrix with per-axis similarity distributions](plots/viz_distance_matrix.png)
+
+*Distance matrix with per-axis similarity distributions (word-replacement demo).*
 
 ### 3. Alignment Analysis
 **Purpose:** Detailed matching visualization
@@ -118,11 +126,19 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
 - Segment boundaries
 - Modification highlights
 
+![Alignment path over the distance matrix; green = common, red = unique segments](plots/viz_alignment_analysis.png)
+
+*Alignment path over the distance matrix; green = common, red = unique segments (word-replacement demo).*
+
 ### 4. Distance Histogram
 **Purpose:** Threshold analysis
 - Distance distribution
 - Similarity patterns
 - Threshold selection
+
+![Histogram of frame-to-frame distances with the similarity threshold](plots/viz_distance_histogram.png)
+
+*Histogram of frame-to-frame distances with the similarity threshold (word-replacement demo).*
 
 ## Technical Details
 
