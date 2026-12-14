@@ -1,5 +1,7 @@
 # Audio Diff 
 
+**Find what was cut, added or replaced between two versions of an audio file** (for example an uncut and a cut edition of a movie, or a recording before and after editing), and see the result as timestamps, plots or labels in Audacity.
+
 ## Quick start
 
 ```bash
