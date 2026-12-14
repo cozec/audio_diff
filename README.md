@@ -198,3 +198,13 @@ On a synthetic 2-hour file with two cuts it finished in about 12 s and located b
 Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (the offset steps are the edits; the small red marks are boundary slack of a few seconds):
 
 ![Long recording diff: segment map and offset steps](plots/long_audio_diff.png)
+
+### Audacity
+
+`audacity_diff.py` runs the long-recording diff on two tracks of the open Audacity project and writes the result back as one label track (on the first track's timeline). Audacity cannot run the algorithm itself (Nyquist has no numpy/librosa), so the script drives a running Audacity through its `mod-script-pipe` module.
+
+1. In Audacity: Preferences > Modules > `mod-script-pipe` = Enabled, then restart Audacity.
+2. Open the original and the edited audio as two tracks in one project.
+3. Run `python audacity_diff.py` (add `--track1 0 --track2 2` to pick tracks by project position, `--window 20` for the refinement window).
+
+Labels: `same (offset +X s)` for common stretches, `CUT: only in track 1` for removed audio, and a point label `INSERT: track 2 has +X s` where extra audio was added. If the project already has a label track, Audacity may add the labels to that one. Status: the command sequence is covered by tests with a fake pipe (`pytest test_audacity_diff.py`); it has not yet been run against a live Audacity.
