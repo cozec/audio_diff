@@ -331,7 +331,49 @@ def diff_long_audio(file1, file2, refine_window_s=20.0, min_votes=100,
         if s.t2_start - p2 > MIN_UNIQUE_S:
             unique_2.append((p2, s.t2_start))
         p1, p2 = s.t1_end, s.t2_end
-    return {'common': segs, 'unique_1': unique_1, 'unique_2': unique_2}
+    return {'common': segs, 'unique_1': unique_1, 'unique_2': unique_2,
+            'durations': (d1, d2)}
+
+
+def plot_long_diff(res, output_path='long_audio_diff.png'):
+    """Plot the segment map and the offset steps of a ``diff_long_audio`` result.
+
+    Left: original time vs modified time; green lines are common segments and
+    red bars on the axes mark audio present in only one file. Right: the
+    offset ``t2 - t1`` of each common segment; every step is a cut or an
+    insertion.
+    """
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    d1, d2 = res['durations']
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6),
+                                   gridspec_kw={'width_ratios': [1, 1.3]})
+    for s in res['common']:
+        ax1.plot([s.t1_start / 60, s.t1_end / 60],
+                 [s.t2_start / 60, s.t2_end / 60], color='green', lw=3)
+        ax2.plot([s.t1_start / 60, s.t1_end / 60], [s.offset, s.offset],
+                 color='green', lw=3)
+    for a, b in res['unique_1']:
+        ax1.axvspan(a / 60, b / 60, ymin=0, ymax=0.02, color='red')
+        ax2.axvspan(a / 60, b / 60, color='red', alpha=0.25)
+    for a, b in res['unique_2']:
+        ax1.axhspan(a / 60, b / 60, xmin=0, xmax=0.02, color='red')
+    ax1.plot([], [], color='green', lw=3, label='Common segment')
+    ax1.plot([], [], color='red', lw=6, label='Only in one file')
+    ax1.set(xlim=(0, d1 / 60), ylim=(0, d2 / 60),
+            xlabel='Time - Original (min)', ylabel='Time - Modified (min)',
+            title='Segment map')
+    ax1.legend(loc='lower right')
+    ax1.grid(alpha=0.3)
+    ax2.set(xlim=(0, d1 / 60), xlabel='Time - Original (min)',
+            ylabel='Offset: modified - original (s)',
+            title='Offset steps (red = removed from original)')
+    ax2.grid(alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=130, bbox_inches='tight')
+    plt.close()
 
 
 def main():
@@ -342,9 +384,12 @@ def main():
     parser.add_argument('--window', type=float, default=20.0,
                         help='LCS refinement half-window in seconds')
     parser.add_argument('--no-refine', action='store_true')
+    parser.add_argument('--plot', metavar='PNG', help='save a segment map')
     args = parser.parse_args()
     res = diff_long_audio(args.file1, args.file2, args.window,
                           refine=not args.no_refine)
+    if args.plot:
+        plot_long_diff(res, args.plot)
     print('Common segments (file1 -> file2):')
     for s in res['common']:
         print(f'  {s.t1_start:9.2f}-{s.t1_end:9.2f}s -> '
