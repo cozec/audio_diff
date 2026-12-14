@@ -206,6 +206,24 @@ def chain_segments(segs, tol_s=1.0):
     return out
 
 
+def merge_same_offset(segs, tol_s=0.5):
+    """Merge neighbours with the same offset: no cut can lie between them.
+
+    Sparse fingerprint votes (quiet passages, re-encoding) can split one
+    common stretch into several; equal offsets on both sides prove that the
+    gap between them is common audio, not an edit.
+    """
+    out = []
+    for s in segs:
+        if out and abs(out[-1].offset - s.offset) <= tol_s:
+            p = out[-1]
+            out[-1] = CommonSegment(p.t1_start, s.t1_end, p.t2_start, s.t2_end,
+                                    p.votes + s.votes)
+        else:
+            out.append(s)
+    return out
+
+
 def refine_edge(y1, y2, t1, offset, edge, window_s=5.0, tol_s=0.1,
                 bin_s=0.5, min_bin_matches=2):
     """Pin one segment boundary with the mel + LCS comparison.
@@ -302,7 +320,7 @@ def diff_long_audio(file1, file2, refine_window_s=5.0, min_votes=100,
     y1, _ = librosa.load(file1, sr=SR, mono=True)
     y2, _ = librosa.load(file2, sr=SR, mono=True)
     d1, d2 = len(y1) / SR, len(y2) / SR
-    segs = find_common_segments(y1, y2, min_votes)
+    segs = merge_same_offset(find_common_segments(y1, y2, min_votes))
     if refine:
         segs = refine_segments(y1, y2, segs, refine_window_s)
     unique_1, unique_2 = [], []
