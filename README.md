@@ -28,7 +28,7 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
 ### Pipeline
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Original audio] --> C[Mel-spectrogram<br/>dB + normalize]
     B[Modified audio] --> D[Mel-spectrogram<br/>dB + normalize]
     C --> E[Frame-to-frame<br/>Euclidean distance matrix]
