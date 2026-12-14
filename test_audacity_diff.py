@@ -29,7 +29,8 @@ class FakePipe:
 
     def __init__(self):
         self.commands = []
-        self.labels = []  # [start, end, text]
+        self.label_tracks = []  # list of lists of [start, end, text]
+        self.names = []
         self.selection = (0.0, 0.0)
 
     def send(self, command):
@@ -37,16 +38,23 @@ class FakePipe:
         if command.startswith('GetInfo: Type=Tracks'):
             return json.dumps(TRACKS) + '\nBatchCommand finished: OK'
         if command.startswith('GetInfo: Type=Labels'):
-            return json.dumps([[3, self.labels]]) + '\nBatchCommand finished: OK'
+            data = [[3 + i, lt] for i, lt in enumerate(self.label_tracks)]
+            return json.dumps(data) + '\nBatchCommand finished: OK'
+        if command == 'NewLabelTrack:':
+            self.label_tracks.append([])
+        if command.startswith('SetTrack'):
+            self.names.append(command.split('Name=')[1].strip('"'))
         if command.startswith('Select: Start') and 'Track=' not in command:
             start, end = command.split()[1:3]
             self.selection = (float(start[6:]), float(end[4:]))
         if command == 'AddLabel:':
-            pos = sum(1 for lab in self.labels if lab[0] < self.selection[0])
-            self.labels.insert(pos, [*self.selection, ''])
+            labels = self.label_tracks[-1]
+            pos = sum(1 for lab in labels if lab[0] < self.selection[0])
+            labels.insert(pos, [*self.selection, ''])
         if command.startswith('SetLabel'):
             n = int(command.split()[1][6:])
-            self.labels[n][2] = command.split('Text=')[1].strip('"')
+            flat = [lab for lt in self.label_tracks for lab in lt]
+            flat[n][2] = command.split('Text=')[1].strip('"')
         return 'BatchCommand finished: OK'
 
 
@@ -63,14 +71,11 @@ def test_pick_tracks_rejects_label_track():
 
 
 def test_build_labels():
-    labels = build_labels(RESULT)
-    texts = [t for _, _, t in labels]
-    assert any(t.startswith('CUT') and 'only in track 1 (10.0s)' in t
-               for t in texts)
-    # the insertion sits where common segment 1 ended in track 1
-    insert = [(s, e, t) for s, e, t in labels if t.startswith('INSERT')]
-    assert insert[0][:2] == (40, 40) and '+5.0s' in insert[0][2]
-    assert labels == sorted(labels)
+    groups = build_labels(RESULT)
+    assert groups['REMOVED from track 1'] == [(40, 50, 'REMOVED 10.0s')]
+    assert groups['ADDED in track 2'] == [(40, 45, 'ADDED 5.0s')]
+    with_same = build_labels(RESULT, show_same=True)['REMOVED from track 1']
+    assert len(with_same) == 3 and with_same == sorted(with_same)
 
 
 def test_run_exports_diffs_and_writes_labels():
@@ -88,9 +93,12 @@ def test_run_exports_diffs_and_writes_labels():
     assert 'Track=0 ' in [c for c in cmds if c.startswith('Select')][0]
     assert 'Track=2 ' in [c for c in cmds if c.startswith('Select')][1]
     assert seen['window'] == 12.0
-    assert cmds.count('AddLabel:') == len(labels) == 4
-    # every label ended up with its own text on its own span
-    assert sorted(map(tuple, pipe.labels)) == sorted(labels)
+    assert cmds.count('AddLabel:') == 2
+    assert pipe.names == ['REMOVED from track 1', 'ADDED in track 2']
+    assert [tuple(lab) for lab in pipe.label_tracks[0]] == [
+        (40, 50, 'REMOVED 10.0s')]
+    assert [tuple(lab) for lab in pipe.label_tracks[1]] == [
+        (40, 45, 'ADDED 5.0s')]
     assert cmds.index('NewLabelTrack:') > cmds.index(exports[1])
 
 

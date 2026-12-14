@@ -207,4 +207,4 @@ Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 4
 2. Open the original and the edited audio as two tracks in one project.
 3. Run `python audacity_diff.py` (add `--track1 0 --track2 2` to pick tracks by project position, `--window 20` for the refinement window).
 
-Labels: `same (offset +X s)` for common stretches, `CUT: only in track 1` for removed audio, and a point label `INSERT: track 2 has +X s` where extra audio was added. Status: tested against a live Audacity 3.7.8 (45-minute pair; labels land on the right spans) and against a fake pipe (`pytest test_audacity_diff.py`).
+Result: two label tracks, `REMOVED from track 1` (spans of the original that were cut, on the original's timeline) and `ADDED in track 2` (spans that were inserted, on the edited track's timeline). Add `--show-same` to also label the stretches common to both. Audacity cannot colour labels or overlay audio, and scripting cannot reorder tracks, so the label tracks appear at the bottom of the project. Status: tested against a live Audacity 3.7.8 (45-minute pair; labels land on the right spans) and against a fake pipe (`pytest test_audacity_diff.py`).

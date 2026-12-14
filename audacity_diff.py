@@ -2,8 +2,9 @@
 
 Audacity cannot run this algorithm in-app (Nyquist has no numpy/librosa), so
 this script drives a running Audacity through its ``mod-script-pipe`` module:
-it exports two tracks, diffs them, and writes the result back as one label
-track on the first track's timeline.
+it exports two tracks, diffs them, and writes the edits back as two label
+tracks: audio REMOVED from track 1 and audio ADDED in track 2, each on its
+own file's timeline.
 
 Setup: Audacity > Preferences > Modules > mod-script-pipe = Enabled, restart.
 
@@ -111,26 +112,27 @@ def export_track(pipe, track, path):
     pipe.send(f'Export2: Filename="{path}" NumChannels=1')
 
 
-def build_labels(result):
-    """Turn a ``diff_long_audio`` result into labels on the file-1 timeline.
+def build_labels(result, show_same=False):
+    """Turn a ``diff_long_audio`` result into label groups, one per file.
+
+    Each edit is a span on the timeline of the file it belongs to, so it sits
+    exactly over the audio that was removed or added.
+
+    Args:
+        result: Output of ``diff_long_audio``.
+        show_same: Also label the stretches common to both files.
 
     Returns:
-        Sorted list of ``(start, end, text)``; an insertion in file 2 becomes
-        a point label at the position in file 1 where the extra audio sits.
+        Dict mapping a label-track name to a sorted list of
+        ``(start, end, text)``.
     """
-    labels = []
-    common = result['common']
-    for seg in common:
-        labels.append((seg.t1_start, seg.t1_end,
-                       f'same (offset {seg.offset:+.1f}s)'))
-    for a, b in result['unique_1']:
-        labels.append((a, b, f'CUT: only in track 1 ({b - a:.1f}s)'))
-    for a, b in result['unique_2']:
-        before = [s.t1_end for s in common if s.t2_end <= a + 0.5]
-        pos = max(before) if before else 0.0
-        labels.append((pos, pos, f'INSERT: track 2 has +{b - a:.1f}s '
-                                 f'(at {a:.1f}-{b:.1f}s there)'))
-    return sorted(labels)
+    removed = [(a, b, f'REMOVED {b - a:.1f}s') for a, b in result['unique_1']]
+    added = [(a, b, f'ADDED {b - a:.1f}s') for a, b in result['unique_2']]
+    if show_same:
+        removed += [(s.t1_start, s.t1_end, f'same (offset {s.offset:+.1f}s)')
+                    for s in result['common']]
+    return {'REMOVED from track 1': sorted(removed),
+            'ADDED in track 2': sorted(added)}
 
 
 def _parse_json_reply(reply):
@@ -153,16 +155,22 @@ def _blank_label_index(pipe):
     raise AudacityError('Could not find the label that was just added.')
 
 
-def write_labels(pipe, labels):
-    """Create a label track and add every label to it."""
-    pipe.send('NewLabelTrack:')
-    for start, end, text in labels:
-        pipe.send(f'Select: Start={start:.3f} End={end:.3f} Mode=Set')
-        pipe.send('AddLabel:')
-        pipe.send(f'SetLabel: Label={_blank_label_index(pipe)} Text="{text}"')
+def write_labels(pipe, groups):
+    """Create one named label track per group and add its labels."""
+    n_tracks = len(list_tracks(pipe))
+    for name, labels in groups.items():
+        pipe.send('NewLabelTrack:')
+        pipe.send(f'SetTrack: Track={n_tracks} Name="{name}"')
+        n_tracks += 1
+        for start, end, text in labels:
+            pipe.send(f'Select: Start={start:.3f} End={end:.3f} Mode=Set')
+            pipe.send('AddLabel:')
+            pipe.send(f'SetLabel: Label={_blank_label_index(pipe)} '
+                      f'Text="{text}"')
 
 
-def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio):
+def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio,
+        show_same=False):
     """Export two tracks, diff them and write labels back into Audacity.
 
     Args:
@@ -171,9 +179,10 @@ def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio):
             audio tracks).
         window_s: LCS refinement half-window in seconds.
         diff_fn: Diff function; replaced in tests.
+        show_same: Also label common stretches.
 
     Returns:
-        The label list that was written.
+        The label groups that were written.
     """
     t1, t2 = pick_tracks(list_tracks(pipe), track1, track2)
     with tempfile.TemporaryDirectory() as tmp:
@@ -181,9 +190,9 @@ def run(pipe, track1=None, track2=None, window_s=20.0, diff_fn=diff_long_audio):
         export_track(pipe, t1, p1)
         export_track(pipe, t2, p2)
         result = diff_fn(p1, p2, refine_window_s=window_s)
-    labels = build_labels(result)
-    write_labels(pipe, labels)
-    return labels
+    groups = build_labels(result, show_same)
+    write_labels(pipe, groups)
+    return groups
 
 
 def main():
@@ -193,10 +202,15 @@ def main():
     parser.add_argument('--track2', type=int, help='modified track position')
     parser.add_argument('--window', type=float, default=20.0,
                         help='LCS refinement half-window in seconds')
+    parser.add_argument('--show-same', action='store_true',
+                        help='also label stretches common to both tracks')
     args = parser.parse_args()
-    labels = run(AudacityPipe.connect(), args.track1, args.track2, args.window)
-    for start, end, text in labels:
-        print(f'{start:9.2f}-{end:9.2f}s  {text}')
+    groups = run(AudacityPipe.connect(), args.track1, args.track2,
+                 args.window, show_same=args.show_same)
+    for name, labels in groups.items():
+        print(name)
+        for start, end, text in labels:
+            print(f'  {start:9.2f}-{end:9.2f}s  {text}')
 
 
 if __name__ == '__main__':
