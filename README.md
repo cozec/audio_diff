@@ -45,6 +45,10 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
 
 !python create_demo_replacement.py
 
+![Word replacement: "the big cat" → "the small cat"](plots/demo_replacement.png)
+
+*Word replacement: "the big cat" → "the small cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.*
+
 ### 2. Word Insertion [checkout: demo_insertion.ipynb]
 **Purpose:** Demonstrate word addition between existing words
 
@@ -64,6 +68,10 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
 
 !python create_demo_insertion.py
 
+![Word insertion: "the cat" → "the big cat"](plots/demo_insertion.png)
+
+*Word insertion: "the cat" → "the big cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.*
+
 ### 3. Word Deletion [checkout: demo_deletion.ipynb]
 **Purpose:** Demonstrate word removal from sequence
 
@@ -81,7 +89,11 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
 - Deleted segment identified
 - Timeline compression detected
 
-!python create_demo_deletion.py 
+!python create_demo_deletion.py
+
+![Word deletion: "the big cat" → "the cat"](plots/demo_deletion.png)
+
+*Word deletion: "the big cat" → "the cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.* 
 
 ## Visualization Outputs
 
