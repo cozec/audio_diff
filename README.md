@@ -125,25 +125,6 @@ flowchart TD
 
 *Word deletion: "the big cat" → "the cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.* 
 
-## Long Recordings (e.g. a 2-hour movie)
-
-`compare_audio_mel.py` builds an `m x n` frame matrix, so it only suits short clips.
-`long_audio_diff.py` handles hours of audio by working coarse to fine:
-
-1. **Anchor:** fingerprint both files (spectral peak pairs) and vote on the time offset `t2 - t1`; each offset with enough votes is a common segment.
-2. **Chain:** keep the heaviest monotonic chain of segments; offset changes are cuts or insertions.
-3. **Refine:** run the mel + LCS comparison only in a +/-20 s window around each boundary.
-
-```bash
-python long_audio_diff.py original.wav edited.wav
-```
-
-On a synthetic 2-hour file with two cuts it finished in about 12 s and located both. Boundaries are accurate to roughly 0.5 s, and gaps shorter than 1 s are not reported. On a real 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (plus gain change and MP3 re-encoding) the boundaries came out within about 2 s; the window is a speed/accuracy trade-off (`--window`: 5 s is fast but left errors of 10-40 s, 20 s took 37 s for four edits, and cost grows with the square of the window per boundary). Movie files other than WAV need ffmpeg available to librosa. Both files are loaded into memory (about 0.46 GB per 2 hours at 16 kHz). Run the test with `pytest test_long_audio_diff.py`.
-
-Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (the offset steps are the edits; the small red marks are boundary slack of a few seconds):
-
-![Long recording diff: segment map and offset steps](plots/long_audio_diff.png)
-
 ## Visualization Outputs
 
 The plots below come from `compare_audio_mel.py` on the short word-replacement demo.
@@ -194,3 +175,22 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 ## Technical Details
 
 ### Audio Processing
+
+## Long Recordings (e.g. a 2-hour movie)
+
+`compare_audio_mel.py` builds an `m x n` frame matrix, so it only suits short clips.
+`long_audio_diff.py` handles hours of audio by working coarse to fine:
+
+1. **Anchor:** fingerprint both files (spectral peak pairs) and vote on the time offset `t2 - t1`; each offset with enough votes is a common segment.
+2. **Chain:** keep the heaviest monotonic chain of segments; offset changes are cuts or insertions.
+3. **Refine:** run the mel + LCS comparison only in a +/-20 s window around each boundary.
+
+```bash
+python long_audio_diff.py original.wav edited.wav
+```
+
+On a synthetic 2-hour file with two cuts it finished in about 12 s and located both. Boundaries are accurate to roughly 0.5 s, and gaps shorter than 1 s are not reported. On a real 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (plus gain change and MP3 re-encoding) the boundaries came out within about 2 s; the window is a speed/accuracy trade-off (`--window`: 5 s is fast but left errors of 10-40 s, 20 s took 37 s for four edits, and cost grows with the square of the window per boundary). Movie files other than WAV need ffmpeg available to librosa. Both files are loaded into memory (about 0.46 GB per 2 hours at 16 kHz). Run the test with `pytest test_long_audio_diff.py`.
+
+Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (the offset steps are the edits; the small red marks are boundary slack of a few seconds):
+
+![Long recording diff: segment map and offset steps](plots/long_audio_diff.png)
