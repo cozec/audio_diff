@@ -125,6 +125,21 @@ flowchart TD
 
 *Word deletion: "the big cat" → "the cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.* 
 
+## Long Recordings (e.g. a 2-hour movie)
+
+`compare_audio_mel.py` builds an `m x n` frame matrix, so it only suits short clips.
+`long_audio_diff.py` handles hours of audio by working coarse to fine:
+
+1. **Anchor:** fingerprint both files (spectral peak pairs) and vote on the time offset `t2 - t1`; each offset with enough votes is a common segment.
+2. **Chain:** keep the heaviest monotonic chain of segments; offset changes are cuts or insertions.
+3. **Refine:** run the mel + LCS comparison only in a +/-5 s window around each boundary.
+
+```bash
+python long_audio_diff.py original.wav edited.wav
+```
+
+On a synthetic 2-hour file with two cuts it finished in about 12 s and located both. Boundaries are accurate to roughly 0.5 s, and gaps shorter than 1 s are not reported. Movie files other than WAV need ffmpeg available to librosa. Both files are loaded into memory (about 0.46 GB per 2 hours at 16 kHz). Run the test with `pytest test_long_audio_diff.py`.
+
 ## Visualization Outputs
 
 ### 1. Waveform Connections

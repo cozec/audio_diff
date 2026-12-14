@@ -1,5 +1,6 @@
 import librosa
 import numpy as np
+from scipy.spatial.distance import cdist
 import matplotlib.pyplot as plt
 from pathlib import Path
 import sys
@@ -70,11 +71,8 @@ class MelSpectrogramComparator:
         directions = np.zeros((m + 1, n + 1), dtype=int)
         
         # Pre-compute distance matrix
-        distance_matrix = np.zeros((m, n))
-        for i in range(m):
-            for j in range(n):
-                # Calculate Euclidean distance between mel-spectrogram frames
-                distance_matrix[i, j] = np.linalg.norm(mel1[:, i] - mel2[:, j])
+        # Euclidean distance between every pair of mel-spectrogram frames
+        distance_matrix = cdist(mel1.T, mel2.T)
 
         # Adjust threshold for direct Euclidean distance
         # distance_threshold = 0.3  # Lower values indicate more similarity
