@@ -1,0 +1,2 @@
+# Only needed by create_demo_*.py (text-to-speech for the word demos; needs internet)
+gTTS>=2.3

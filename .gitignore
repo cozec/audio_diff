@@ -1,0 +1,13 @@
+# Audio (inputs, outputs and demo files; never commit recordings)
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.webm
+
+# Python / tooling
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.ipynb_checkpoints/

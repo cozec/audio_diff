@@ -1,5 +1,20 @@
 # Audio Diff 
 
+## Quick start
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# short clips (seconds to a minute or two)
+python compare_audio_mel.py original.wav edited.wav
+
+# long recordings (up to hours): fingerprint anchors + LCS refinement
+python long_audio_diff.py original.wav edited.wav --plot diff.png
+```
+
+Use Python 3.11 or 3.12. See [Long Recordings](#long-recordings-eg-a-2-hour-movie) for the long-file algorithm and [Audacity](#audacity) for showing the edits as labels in Audacity. The word demos (`create_demo_*.py`) also need `pip install -r requirements-demo.txt`. Licensed under MIT; run the tests with `pytest`.
+
 An implementation of audio comparison using mel-spectrograms and the Longest Common Subsequence (LCS) algorithm, demonstrated through three modification cases.
 
 ## Algorithm Overview
