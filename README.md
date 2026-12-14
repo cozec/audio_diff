@@ -185,6 +185,10 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 2. **Chain:** keep the heaviest monotonic chain of segments; offset changes are cuts or insertions.
 3. **Refine:** run the mel + LCS comparison only in a +/-20 s window around each boundary.
 
+![Long recording algorithm: fingerprint votes, offset histogram, boundary refinement](plots/long_algo_overview.png)
+
+*Same 45-minute recording. (1) Equal fingerprint hashes plotted as time vs offset: common audio forms horizontal lines, chance matches scatter. (2) The offset histogram has one peak per constant-offset segment. (3) LCS runs only in a +/-20 s window around a boundary; the last dense on-offset match gives the cut (1000.3 s, true edit 1000 s).*
+
 ```bash
 python long_audio_diff.py original.wav edited.wav
 ```
