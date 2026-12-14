@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from audacity_diff import (AudacityError, AudacityPipe, build_labels,
+from audio_diff.audacity_diff import (AudacityError, AudacityPipe, build_labels,
                            pick_tracks, run)
-from long_audio_diff import CommonSegment
+from audio_diff.long_audio_diff import CommonSegment
 
 TRACKS = [
     {'name': 'orig', 'kind': 'wave', 'end': 100.0},

@@ -3,17 +3,16 @@
 ## Quick start
 
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install audio-diff        # Python 3.10+
 
 # short clips (seconds to a minute or two)
-python compare_audio_mel.py original.wav edited.wav
+audio-diff original.wav edited.wav
 
 # long recordings (up to hours): fingerprint anchors + LCS refinement
-python long_audio_diff.py original.wav edited.wav --plot diff.png
+audio-diff-long original.wav edited.wav --plot diff.png
 ```
 
-Use Python 3.11 or 3.12. See [Long Recordings](#long-recordings-eg-a-2-hour-movie) for the long-file algorithm and [Audacity](#audacity) for showing the edits as labels in Audacity. The word demos (`create_demo_*.py`) also need `pip install -r requirements-demo.txt`. Licensed under MIT; run the tests with `pytest`.
+From a clone instead: `pip install -e .`. See [Long Recordings](#long-recordings-eg-a-2-hour-movie) for the long-file algorithm and [Audacity](#audacity) for showing the edits as labels in Audacity. The word demos (`create_demo_*.py`) also need `pip install "audio-diff[demos]"`. Licensed under MIT; run the tests with `pip install -e ".[test]" && pytest`.
 
 An implementation of audio comparison using mel-spectrograms and the Longest Common Subsequence (LCS) algorithm, demonstrated through three modification cases.
 
@@ -65,7 +64,7 @@ flowchart TD
 
 ### Algorithm on the word-replacement demo
 
-![Algorithm overview](plots/algo_overview.png)
+![Algorithm overview](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/algo_overview.png)
 
 *Left to right: mel-spectrograms of both clips, the frame-to-frame distance matrix, the thresholded match mask (black = frames treated as equal), and the LCS table with the backtracked path. Diagonal runs are common segments; the vertical and horizontal runs mark the replaced word ("big" → "small").*
 
@@ -90,7 +89,7 @@ flowchart TD
 
 !python create_demo_replacement.py
 
-![Word replacement: "the big cat" → "the small cat"](plots/demo_replacement.png)
+![Word replacement: "the big cat" → "the small cat"](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/demo_replacement.png)
 
 *Word replacement: "the big cat" → "the small cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.*
 
@@ -113,7 +112,7 @@ flowchart TD
 
 !python create_demo_insertion.py
 
-![Word insertion: "the cat" → "the big cat"](plots/demo_insertion.png)
+![Word insertion: "the cat" → "the big cat"](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/demo_insertion.png)
 
 *Word insertion: "the cat" → "the big cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.*
 
@@ -136,7 +135,7 @@ flowchart TD
 
 !python create_demo_deletion.py
 
-![Word deletion: "the big cat" → "the cat"](plots/demo_deletion.png)
+![Word deletion: "the big cat" → "the cat"](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/demo_deletion.png)
 
 *Word deletion: "the big cat" → "the cat". Green lines connect matched frames between the original (top, blue) and modified (bottom, red) waveforms.* 
 
@@ -153,7 +152,7 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
   - Red: Modified
   - Gray: Connections
 
-![Waveform connections](plots/demo_replacement.png)
+![Waveform connections](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/demo_replacement.png)
 
 *Waveform connections (word-replacement demo).*
 
@@ -163,7 +162,7 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 - Alignment path
 - Modification regions
 
-![Distance matrix with per-axis similarity distributions](plots/viz_distance_matrix.png)
+![Distance matrix with per-axis similarity distributions](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/viz_distance_matrix.png)
 
 *Distance matrix with per-axis similarity distributions (word-replacement demo).*
 
@@ -173,7 +172,7 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 - Segment boundaries
 - Modification highlights
 
-![Alignment path over the distance matrix; green = common, red = unique segments](plots/viz_alignment_analysis.png)
+![Alignment path over the distance matrix; green = common, red = unique segments](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/viz_alignment_analysis.png)
 
 *Alignment path over the distance matrix; green = common, red = unique segments (word-replacement demo).*
 
@@ -183,7 +182,7 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 - Similarity patterns
 - Threshold selection
 
-![Histogram of frame-to-frame distances with the similarity threshold](plots/viz_distance_histogram.png)
+![Histogram of frame-to-frame distances with the similarity threshold](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/viz_distance_histogram.png)
 
 *Histogram of frame-to-frame distances with the similarity threshold (word-replacement demo).*
 
@@ -200,19 +199,19 @@ The plots below come from `compare_audio_mel.py` on the short word-replacement d
 2. **Chain:** keep the heaviest monotonic chain of segments; offset changes are cuts or insertions.
 3. **Refine:** run the mel + LCS comparison only in a +/-20 s window around each boundary.
 
-![Long recording algorithm: fingerprint votes, offset histogram, boundary refinement](plots/long_algo_overview.png)
+![Long recording algorithm: fingerprint votes, offset histogram, boundary refinement](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/long_algo_overview.png)
 
-*Same 45-minute recording. (1) Equal fingerprint hashes plotted as time vs offset: common audio forms horizontal lines, chance matches scatter. (2) The offset histogram has one peak per constant-offset segment. (3) LCS runs only in a +/-20 s window around a boundary; the last dense on-offset match gives the cut (1000.3 s, true edit 1000 s). Reproduce with `python plot_long_algo.py original.wav edited.mp3 out.png --segment 1 --edge end --true-cut 1000`.*
+*Same 45-minute recording. (1) Equal fingerprint hashes plotted as time vs offset: common audio forms horizontal lines, chance matches scatter. (2) The offset histogram has one peak per constant-offset segment. (3) LCS runs only in a +/-20 s window around a boundary; the last dense on-offset match gives the cut (1000.3 s, true edit 1000 s). Reproduce with `audio-diff-plot original.wav edited.mp3 out.png --segment 1 --edge end --true-cut 1000`.*
 
 ```bash
-python long_audio_diff.py original.wav edited.wav
+audio-diff-long original.wav edited.wav
 ```
 
-On a synthetic 2-hour file with two cuts it finished in about 12 s and located both. Boundaries are accurate to roughly 0.5 s, and gaps shorter than 1 s are not reported. On a real 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (plus gain change and MP3 re-encoding) the boundaries came out within about 2 s; the window is a speed/accuracy trade-off (`--window`: 5 s is fast but left errors of 10-40 s, 20 s took 37 s for four edits, and cost grows with the square of the window per boundary). Movie files other than WAV need ffmpeg available to librosa. Both files are loaded into memory (about 0.46 GB per 2 hours at 16 kHz). Run the test with `pytest test_long_audio_diff.py`.
+On a synthetic 2-hour file with two cuts it finished in about 12 s and located both. Boundaries are accurate to roughly 0.5 s, and gaps shorter than 1 s are not reported. On a real 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (plus gain change and MP3 re-encoding) the boundaries came out within about 2 s; the window is a speed/accuracy trade-off (`--window`: 5 s is fast but left errors of 10-40 s, 20 s took 37 s for four edits, and cost grows with the square of the window per boundary). Movie files other than WAV need ffmpeg available to librosa. Both files are loaded into memory (about 0.46 GB per 2 hours at 16 kHz). Run the test with `pytest tests/test_long_audio_diff.py`.
 
 Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 45-minute recording with a 60 s cut, a 3 s cut and a 20 s insertion (the offset steps are the edits; the small red marks are boundary slack of a few seconds):
 
-![Long recording diff: segment map and offset steps](plots/long_audio_diff.png)
+![Long recording diff: segment map and offset steps](https://raw.githubusercontent.com/cozec/audio_diff/main/plots/long_audio_diff.png)
 
 ### Audacity
 
@@ -220,6 +219,6 @@ Add `--plot segments.png` to save a segment map and offset-step plot. Below: a 4
 
 1. In Audacity: Preferences > Modules > `mod-script-pipe` = Enabled, then restart Audacity.
 2. Open the original and the edited audio as two tracks in one project.
-3. Run `python audacity_diff.py` (add `--track1 0 --track2 2` to pick tracks by project position, `--window 20` for the refinement window).
+3. Run `audio-diff-audacity` (add `--track1 0 --track2 2` to pick tracks by project position, `--window 20` for the refinement window).
 
-A gap that is long in both files (a substitution) gets the same `REPLACED a s -> b s` label on both tracks. Result: two label tracks, `REMOVED from track 1` (spans of the original that were cut, on the original's timeline) and `ADDED in track 2` (spans that were inserted, on the edited track's timeline). Spans shorter than 5 s are hidden (mostly boundary slack; change with `--min-span`). Add `--show-same` to also label the stretches common to both. Audacity cannot colour labels or overlay audio, and scripting cannot reorder tracks, so the label tracks appear at the bottom of the project. Status: tested against a live Audacity 3.7.8 (45-minute pair; labels land on the right spans) and against a fake pipe (`pytest test_audacity_diff.py`).
+A gap that is long in both files (a substitution) gets the same `REPLACED a s -> b s` label on both tracks. Result: two label tracks, `REMOVED from track 1` (spans of the original that were cut, on the original's timeline) and `ADDED in track 2` (spans that were inserted, on the edited track's timeline). Spans shorter than 5 s are hidden (mostly boundary slack; change with `--min-span`). Add `--show-same` to also label the stretches common to both. Audacity cannot colour labels or overlay audio, and scripting cannot reorder tracks, so the label tracks appear at the bottom of the project. Status: tested against a live Audacity 3.7.8 (45-minute pair; labels land on the right spans) and against a fake pipe (`pytest tests/test_audacity_diff.py`).

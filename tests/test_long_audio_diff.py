@@ -1,7 +1,7 @@
 """Synthetic end-to-end test for ``long_audio_diff`` (no network needed)."""
 import numpy as np
 
-from long_audio_diff import SR, diff_long_audio
+from audio_diff.long_audio_diff import SR, diff_long_audio
 import soundfile as sf
 
 

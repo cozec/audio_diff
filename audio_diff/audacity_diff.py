@@ -9,7 +9,7 @@ own file's timeline.
 Setup: Audacity > Preferences > Modules > mod-script-pipe = Enabled, restart.
 
 Usage:
-    python audacity_diff.py [--track1 0 --track2 1] [--window 20]
+    audio-diff-audacity [--track1 0 --track2 1] [--window 20]
 
 Track numbers are positions in the project (0 = first track of any kind).
 """
@@ -20,7 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from long_audio_diff import MIN_UNIQUE_S, CommonSegment, diff_long_audio
+from .long_audio_diff import MIN_UNIQUE_S, CommonSegment, diff_long_audio
 
 
 class AudacityError(RuntimeError):

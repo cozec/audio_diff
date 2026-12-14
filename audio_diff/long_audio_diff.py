@@ -14,7 +14,7 @@ avoids the quadratic cost in three steps:
 Cost is roughly linear in the file length plus a small LCS per boundary.
 
 Usage:
-    python long_audio_diff.py <audio_file1> <audio_file2>
+    audio-diff-long <audio_file1> <audio_file2>
 """
 import argparse
 import tempfile
@@ -26,7 +26,7 @@ import numpy as np
 import soundfile as sf
 from scipy.ndimage import maximum_filter
 
-from compare_audio_mel import MelSpectrogramComparator
+from .compare_audio_mel import MelSpectrogramComparator
 
 SR = 16000
 N_FFT = 1024

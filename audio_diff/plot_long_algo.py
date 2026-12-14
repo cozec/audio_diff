@@ -7,7 +7,7 @@ Three panels:
 3. The LCS refinement window around one boundary: matches stop at the cut.
 
 Usage:
-    python plot_long_algo.py original.wav edited.mp3 out.png \
+    audio-diff-plot original.wav edited.mp3 out.png \
         [--segment 1] [--edge end] [--true-cut 1000]
 """
 import argparse
@@ -19,8 +19,8 @@ import matplotlib
 import numpy as np
 import soundfile as sf
 
-from compare_audio_mel import MelSpectrogramComparator
-from long_audio_diff import (FPS, SR, find_common_segments, find_peaks,
+from .compare_audio_mel import MelSpectrogramComparator
+from .long_audio_diff import (FPS, SR, find_common_segments, find_peaks,
                              make_hashes, match_hashes, merge_same_offset,
                              refine_edge)
 

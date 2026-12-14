@@ -53,7 +53,7 @@ def create_demo_deletion():
 if __name__ == "__main__":
     try:
         original_file, modified_file = create_demo_deletion()
-        from compare_audio_mel import MelSpectrogramComparator
+        from audio_diff.compare_audio_mel import MelSpectrogramComparator
         comparator = MelSpectrogramComparator(original_file, modified_file)
         comparator.compare()
     except Exception as e:

@@ -397,7 +397,7 @@ class MelSpectrogramComparator:
 
 def main():
     if len(sys.argv) != 3:
-        print("Usage: python compare_audio_mel.py <audio_file1> <audio_file2>")
+        print("Usage: audio-diff <audio_file1> <audio_file2>")
         sys.exit(1)
 
     comparator = MelSpectrogramComparator(sys.argv[1], sys.argv[2])
