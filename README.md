@@ -39,6 +39,13 @@ flowchart TD
     G --> I[Backtrack path]
     H --> I
     I --> J[Segments:<br/>common / unique_1 / unique_2]
+
+    style F fill:#fef3c7,stroke:#334155
+    style G fill:#dcfce7,stroke:#16a34a
+    style H fill:#fee2e2,stroke:#dc2626
+    style J fill:#ede9fe,stroke:#334155
+    linkStyle 5 stroke:#16a34a,stroke-width:2px,color:#16a34a
+    linkStyle 6 stroke:#dc2626,stroke-width:2px,color:#dc2626
 ```
 
 ### Algorithm on the word-replacement demo
