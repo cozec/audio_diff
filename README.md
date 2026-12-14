@@ -10,19 +10,42 @@ An implementation of audio comparison using mel-spectrograms and the Longest Com
    - Mel-spectrogram conversion
    - Parameters:
      - n_mels: 128 (frequency bins)
-     - hop_length: 512 (frame shift)
-     - win_length: 2048 (frame size)
+     - n_fft: 2048 (FFT size)
+     - hop_length: 160 (frame shift, 10 ms)
+     - win_length: 400 (frame size, 25 ms)
      - Sample rate: 16kHz
 
 2. **Distance Calculation**
    - Frame-to-frame Euclidean distance
    - Distance matrix computation
-   - Adaptive thresholding
+   - Fixed similarity threshold (1.0)
 
 3. **Sequence Alignment**
    - LCS algorithm implementation
    - Dynamic programming approach
    - Matching path identification
+
+### Pipeline
+
+```mermaid
+flowchart LR
+    A[Original audio] --> C[Mel-spectrogram<br/>dB + normalize]
+    B[Modified audio] --> D[Mel-spectrogram<br/>dB + normalize]
+    C --> E[Frame-to-frame<br/>Euclidean distance matrix]
+    D --> E
+    E --> F{distance ≤ threshold?}
+    F -- yes --> G[LCS table:<br/>diagonal, +1 match]
+    F -- no --> H[LCS table:<br/>carry max of up / left]
+    G --> I[Backtrack path]
+    H --> I
+    I --> J[Segments:<br/>common / unique_1 / unique_2]
+```
+
+### Algorithm on the word-replacement demo
+
+![Algorithm overview](plots/algo_overview.png)
+
+*Left to right: mel-spectrograms of both clips, the frame-to-frame distance matrix, the thresholded match mask (black = frames treated as equal), and the LCS table with the backtracked path. Diagonal runs are common segments; the vertical and horizontal runs mark the replaced word ("big" → "small").*
 
 ## Demo Cases
 
