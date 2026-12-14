@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "audio-diff"
+name = "audio-diff-lcs"
 version = "0.1.0"
 description = "Diff audio files: mel-spectrogram + LCS for clips, fingerprint anchors for hour-long recordings, Audacity labels."
 readme = "README.md"

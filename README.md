@@ -3,7 +3,7 @@
 ## Quick start
 
 ```bash
-pip install audio-diff        # Python 3.10+
+pip install audio-diff-lcs    # Python 3.10+
 
 # short clips (seconds to a minute or two)
 audio-diff original.wav edited.wav
@@ -12,7 +12,7 @@ audio-diff original.wav edited.wav
 audio-diff-long original.wav edited.wav --plot diff.png
 ```
 
-From a clone instead: `pip install -e .`. See [Long Recordings](#long-recordings-eg-a-2-hour-movie) for the long-file algorithm and [Audacity](#audacity) for showing the edits as labels in Audacity. The word demos (`create_demo_*.py`) also need `pip install "audio-diff[demos]"`. Licensed under MIT; run the tests with `pip install -e ".[test]" && pytest`.
+From a clone instead: `pip install -e .`. See [Long Recordings](#long-recordings-eg-a-2-hour-movie) for the long-file algorithm and [Audacity](#audacity) for showing the edits as labels in Audacity. The word demos (`create_demo_*.py`) also need `pip install "audio-diff-lcs[demos]"`. Licensed under MIT; run the tests with `pip install -e ".[test]" && pytest`.
 
 An implementation of audio comparison using mel-spectrograms and the Longest Common Subsequence (LCS) algorithm, demonstrated through three modification cases.
 
