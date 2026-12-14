@@ -20,7 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from long_audio_diff import diff_long_audio
+from long_audio_diff import MIN_UNIQUE_S, CommonSegment, diff_long_audio
 
 
 class AudacityError(RuntimeError):
@@ -116,25 +116,41 @@ def build_labels(result, show_same=False, min_span_s=5.0):
     """Turn a ``diff_long_audio`` result into label groups, one per file.
 
     Each edit is a span on the timeline of the file it belongs to, so it sits
-    exactly over the audio that was removed or added.
+    exactly over the audio that was removed or added. A gap between two common
+    segments that is long in both files is a substitution: both spans get the
+    same ``REPLACED a -> b`` label.
 
     Args:
         result: Output of ``diff_long_audio``.
         show_same: Also label the stretches common to both files.
-        min_span_s: Hide removed/added spans shorter than this; they are
-            mostly boundary slack, not edits.
+        min_span_s: Hide spans shorter than this; they are mostly boundary
+            slack, not edits.
 
     Returns:
         Dict mapping a label-track name to a sorted list of
         ``(start, end, text)``.
     """
-    removed = [(a, b, f'REMOVED {b - a:.1f}s') for a, b in result['unique_1']
-               if b - a >= min_span_s]
-    added = [(a, b, f'ADDED {b - a:.1f}s') for a, b in result['unique_2']
-             if b - a >= min_span_s]
+    removed, added = [], []
+    d1, d2 = result['durations']
+    ends = (0.0, 0.0)
+    for seg in result['common'] + [CommonSegment(d1, d1, d2, d2)]:
+        span1 = (ends[0], seg.t1_start)
+        span2 = (ends[1], seg.t2_start)
+        len1, len2 = span1[1] - span1[0], span2[1] - span2[0]
+        big1 = len1 >= max(min_span_s, MIN_UNIQUE_S)
+        big2 = len2 >= max(min_span_s, MIN_UNIQUE_S)
+        if big1 and big2:
+            text = f'REPLACED {len1:.1f}s -> {len2:.1f}s'
+            removed.append((*span1, text))
+            added.append((*span2, text))
+        elif big1:
+            removed.append((*span1, f'REMOVED {len1:.1f}s'))
+        elif big2:
+            added.append((*span2, f'ADDED {len2:.1f}s'))
+        ends = (seg.t1_end, seg.t2_end)
     if show_same:
-        removed += [(s.t1_start, s.t1_end, f'same (offset {s.offset:+.1f}s)')
-                    for s in result['common']]
+        removed += [(c.t1_start, c.t1_end, f'same (offset {c.offset:+.1f}s)')
+                    for c in result['common']]
     return {'REMOVED from track 1': sorted(removed),
             'ADDED in track 2': sorted(added)}
 

@@ -70,21 +70,31 @@ def test_pick_tracks_rejects_label_track():
         pick_tracks(tracks, 0, 1)
 
 
-def test_build_labels():
+def test_build_labels_replaced_when_both_sides_long():
     groups = build_labels(RESULT)
-    assert groups['REMOVED from track 1'] == [(40, 50, 'REMOVED 10.0s')]
-    assert groups['ADDED in track 2'] == [(40, 45, 'ADDED 5.0s')]
+    text = 'REPLACED 10.0s -> 5.0s'
+    assert groups['REMOVED from track 1'] == [(40, 50, text)]
+    assert groups['ADDED in track 2'] == [(40, 45, text)]
     with_same = build_labels(RESULT, show_same=True)['REMOVED from track 1']
     assert len(with_same) == 3 and with_same == sorted(with_same)
 
 
-def test_build_labels_hides_short_spans():
-    short = dict(RESULT, unique_1=[(40, 42)], unique_2=[(40, 44.9)])
-    groups = build_labels(short)
-    assert groups['REMOVED from track 1'] == []
-    assert groups['ADDED in track 2'] == []
-    shown = build_labels(short, min_span_s=0)
-    assert len(shown['REMOVED from track 1']) == 1
+def test_build_labels_removed_added_and_short_spans():
+    cut = dict(RESULT, common=[CommonSegment(0, 40, 0, 40),
+                               CommonSegment(50, 100, 40, 90)],
+               durations=(100.0, 90.0))
+    assert build_labels(cut) == {
+        'REMOVED from track 1': [(40, 50, 'REMOVED 10.0s')],
+        'ADDED in track 2': []}
+    ins = dict(RESULT, common=[CommonSegment(0, 40, 0, 40),
+                               CommonSegment(40, 100, 50, 110)],
+               durations=(100.0, 110.0))
+    assert build_labels(ins)['ADDED in track 2'] == [(40, 50, 'ADDED 10.0s')]
+    slack = dict(RESULT, common=[CommonSegment(0, 40, 0, 40),
+                                 CommonSegment(42, 100, 60, 118)],
+                 durations=(100.0, 118.0))
+    assert build_labels(slack)['REMOVED from track 1'] == []
+    assert build_labels(slack)['ADDED in track 2'] == [(40, 60, 'ADDED 20.0s')]
 
 
 def test_run_exports_diffs_and_writes_labels():
@@ -105,9 +115,9 @@ def test_run_exports_diffs_and_writes_labels():
     assert cmds.count('AddLabel:') == 2
     assert pipe.names == ['REMOVED from track 1', 'ADDED in track 2']
     assert [tuple(lab) for lab in pipe.label_tracks[0]] == [
-        (40, 50, 'REMOVED 10.0s')]
+        (40, 50, 'REPLACED 10.0s -> 5.0s')]
     assert [tuple(lab) for lab in pipe.label_tracks[1]] == [
-        (40, 45, 'ADDED 5.0s')]
+        (40, 45, 'REPLACED 10.0s -> 5.0s')]
     assert cmds.index('NewLabelTrack:') > cmds.index(exports[1])
 
 
