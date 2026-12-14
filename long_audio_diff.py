@@ -224,7 +224,7 @@ def merge_same_offset(segs, tol_s=0.5):
     return out
 
 
-def refine_edge(y1, y2, t1, offset, edge, window_s=5.0, tol_s=0.1,
+def refine_edge(y1, y2, t1, offset, edge, window_s=20.0, tol_s=0.1,
                 bin_s=0.5, min_bin_matches=2):
     """Pin one segment boundary with the mel + LCS comparison.
 
@@ -277,7 +277,7 @@ def refine_edge(y1, y2, t1, offset, edge, window_s=5.0, tol_s=0.1,
     return float(run.max() if edge == 'end' else run.min())
 
 
-def refine_segments(y1, y2, segs, window_s=5.0):
+def refine_segments(y1, y2, segs, window_s=20.0):
     """Refine every boundary of ``segs`` and keep the chain monotonic."""
     out = []
     for s in segs:
@@ -301,7 +301,7 @@ def find_common_segments(y1, y2, min_votes=100):
     return chain_segments(offset_runs(m1, m2, min_votes=min_votes))
 
 
-def diff_long_audio(file1, file2, refine_window_s=5.0, min_votes=100,
+def diff_long_audio(file1, file2, refine_window_s=20.0, min_votes=100,
                     refine=True):
     """Diff two long recordings.
 
@@ -339,7 +339,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('file1')
     parser.add_argument('file2')
-    parser.add_argument('--window', type=float, default=5.0,
+    parser.add_argument('--window', type=float, default=20.0,
                         help='LCS refinement half-window in seconds')
     parser.add_argument('--no-refine', action='store_true')
     args = parser.parse_args()
